@@ -26,12 +26,14 @@ export interface WatchlistTableProps {
 export default function WatchlistTable({ initialItems, initialLoadError }: WatchlistTableProps) {
   const [items, setItems] = useState<WatchlistItemView[]>(initialItems);
   const [loadError, setLoadError] = useState(initialLoadError);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     const response = await fetch("/api/watchlist");
     const data = (await response.json()) as WatchlistResponse;
     setLoadError(data.error);
     setItems(data.items);
+    setRemoveError(null);
   }, []);
 
   useEffect(() => {
@@ -40,12 +42,17 @@ export default function WatchlistTable({ initialItems, initialLoadError }: Watch
   }, [refresh]);
 
   async function handleRemove(marketHashName: string) {
-    await fetch("/api/watchlist", {
+    setRemoveError(null);
+    const response = await fetch("/api/watchlist", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ marketHashName }),
     });
-    setItems((current) => current.filter((item) => item.marketHashName !== marketHashName));
+    if (response.ok) {
+      setItems((current) => current.filter((item) => item.marketHashName !== marketHashName));
+    } else {
+      setRemoveError("No se pudo quitar el item, probá de nuevo.");
+    }
   }
 
   if (loadError) {
@@ -58,6 +65,7 @@ export default function WatchlistTable({ initialItems, initialLoadError }: Watch
 
   return (
     <div>
+      {removeError && <p className="watchlist-empty">{removeError}</p>}
       {items.map((item) => (
         <div
           key={item.marketHashName}

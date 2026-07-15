@@ -27,8 +27,8 @@ export default async function Home() {
       <div className="page-header">
         <h1 className="page-title">CS Price Tracker</h1>
         <span className="sync-indicator">
-          <span className="sync-dot" aria-hidden="true" />
-          sync ok
+          <span className="sync-dot" aria-hidden="true" style={loadError ? { background: "var(--rarity-covert)", animation: "none" } : undefined} />
+          {loadError ? "sync error" : "sync ok"}
         </span>
       </div>
       <SkinSearch />

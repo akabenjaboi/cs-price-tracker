@@ -18,12 +18,14 @@ export default function SkinSearch() {
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searchError, setSearchError] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!query.trim()) {
       setResults([]);
       setIsOpen(false);
+      setAddError(null);
       return;
     }
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -33,6 +35,7 @@ export default function SkinSearch() {
       setResults(data.results);
       setSearchError(data.error);
       setIsOpen(true);
+      setAddError(null);
     }, 300);
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -40,7 +43,7 @@ export default function SkinSearch() {
   }, [query]);
 
   async function handleAdd(result: SearchResult) {
-    await fetch("/api/watchlist", {
+    const response = await fetch("/api/watchlist", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -48,9 +51,14 @@ export default function SkinSearch() {
         rarityColor: result.rarityColor,
       }),
     });
-    window.dispatchEvent(new Event("watchlist:changed"));
-    setQuery("");
-    setIsOpen(false);
+    if (response.ok) {
+      window.dispatchEvent(new Event("watchlist:changed"));
+      setQuery("");
+      setIsOpen(false);
+      setAddError(null);
+    } else {
+      setAddError("No se pudo agregar, probá de nuevo.");
+    }
   }
 
   return (
@@ -64,6 +72,7 @@ export default function SkinSearch() {
       />
       {isOpen && (
         <div className="search-dropdown">
+          {addError && <p className="search-empty">{addError}</p>}
           {searchError ? (
             <p className="search-empty">No se pudo buscar ahora.</p>
           ) : results.length === 0 ? (

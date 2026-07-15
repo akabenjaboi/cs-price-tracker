@@ -68,4 +68,16 @@ describe("getPriceOverview", () => {
 
     expect(result).toEqual({ success: false });
   });
+
+  it("returns success:true with lowestPrice undefined when Steam omits lowest_price", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true, volume: "3" }),
+    }) as unknown as typeof fetch;
+
+    const result = await getPriceOverview("AK-47 | Redline (Field-Tested)");
+
+    expect(result).toEqual({ success: true, volume: "3" });
+    expect(result.lowestPrice).toBeUndefined();
+  });
 });

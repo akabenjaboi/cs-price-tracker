@@ -29,7 +29,7 @@ export default async function Home() {
           {rows.map(({ item, price }) => (
             <tr key={item.marketHashName}>
               <td>{item.displayName}</td>
-              <td>{price.success ? price.lowestPrice : "no disponible"}</td>
+              <td>{price.success && price.lowestPrice ? price.lowestPrice : "no disponible"}</td>
             </tr>
           ))}
         </tbody>

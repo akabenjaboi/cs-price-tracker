@@ -1,39 +1,41 @@
-import { loadWatchlist } from "@/lib/watchlist";
+import WatchlistTable, { WatchlistItemView } from "@/app/components/WatchlistTable";
+import SkinSearch from "@/app/components/SkinSearch";
+import { getWatchlist } from "@/lib/watchlistStore";
 import { getPriceOverview } from "@/lib/steam";
 
+async function loadInitialItems(): Promise<{ items: WatchlistItemView[]; loadError: boolean }> {
+  try {
+    const entries = await getWatchlist();
+    const items = await Promise.all(
+      entries.map(async (entry) => ({
+        marketHashName: entry.marketHashName,
+        rarityColor: entry.rarityColor,
+        price: await getPriceOverview(entry.marketHashName),
+      }))
+    );
+    return { items, loadError: false };
+  } catch {
+    return { items: [], loadError: true };
+  }
+}
+
 export default async function Home() {
-  const watchlist = loadWatchlist();
-  const rows = await Promise.all(
-    watchlist.map(async (item) => ({
-      item,
-      price: await getPriceOverview(item.marketHashName, item.currency),
-    }))
-  );
-  const loadedAt = new Date().toLocaleString("es-CL");
+  const { items, loadError } = await loadInitialItems();
 
   return (
-    <main>
-      <h1>CS Price Tracker</h1>
-      <p>
-        Vista cargada: {loadedAt}. El precio puede tener hasta 10 minutos de
-        antigüedad por cache.
+    <main className="page">
+      <div className="page-header">
+        <h1 className="page-title">CS Price Tracker</h1>
+        <span className="sync-indicator">
+          <span className="sync-dot" aria-hidden="true" style={loadError ? { background: "var(--rarity-covert)", animation: "none" } : undefined} />
+          {loadError ? "sync error" : "sync ok"}
+        </span>
+      </div>
+      <SkinSearch />
+      <WatchlistTable initialItems={items} initialLoadError={loadError} />
+      <p className="watchlist-sync-note">
+        Los precios pueden tener hasta 10 minutos de antigüedad por cache.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Skin</th>
-            <th>Precio actual</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ item, price }) => (
-            <tr key={item.marketHashName}>
-              <td>{item.displayName}</td>
-              <td>{price.success && price.lowestPrice ? price.lowestPrice : "no disponible"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </main>
   );
 }

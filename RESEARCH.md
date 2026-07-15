@@ -101,3 +101,12 @@ El tercer agente atacó la convergencia de A y B ("construir histórico propio c
 2. **Diseño no negociable:** el scheduler/cron de recolección debe correr desde una IP y/o cuenta de Steam distinta a la personal del usuario (contenedor gratuito, no necesita ser de pago).
 3. **Diseño requerido:** si el proyecto expone datos a otros usuarios (no solo al autor), ninguna visita debe generar una request directa a Steam — todo pasa por caché/BD propia.
 4. El esquema de datos del histórico debe tolerar huecos explícitos (no interpolar silenciosamente) — no prometer "histórico completo" como feature hasta tener meses de uptime demostrado.
+
+## 6. Catálogo de nombres de skins (post-v1, para reemplazar la watchlist escrita a mano)
+
+Tras ver v1 funcionando, surgió la necesidad de no depender de una lista de `market_hash_name` escrita a mano — se investigaron dos opciones para obtener un catálogo/listado de qué skins existen en CS2 (no reemplaza la fuente de precio, que sigue siendo `priceoverview`):
+
+- **`ByMykel/CSGO-API`** (github.com/ByMykel/CSGO-API, MIT): dataset estático de JSON (`skins_not_grouped.json`, 21,407 entradas), gratis, sin API key, sin rate limit (son archivos servidos como JSON estático). Cada entrada trae un campo `market_hash_name` literal, verificado carácter por carácter compatible con lo que espera `priceoverview` (incluye casos especiales como StatTrak™ y ★). Solo da catálogo (nombre, arma, rareza, colección), no precio. También expone `stickers.json`, `keychains.json`, `agents.json`, `music_kits.json`, etc.
+- **`market/search/render` de Steam** (`https://steamcommunity.com/market/search/render/?query=<texto>&appid=730&norender=1&count=<n>&start=<n>`): endpoint no oficial pero público, sin login, devuelve catálogo Y precio en la misma respuesta (`hash_name`, `sell_price_text`). Más agresivo con rate-limiting que `priceoverview` — no confirmado para uso en bucles grandes; recomendable cachear ≥10 min y usarlo puntual (búsqueda por texto), no para listar el catálogo completo repetidamente.
+
+**Recomendación:** usar `ByMykel/CSGO-API` como catálogo base (gratis, estable, sin rate limit) y seguir usando `priceoverview` para el precio en vivo de cada item, tal como ya funciona en v1. `market/search/render` queda como fallback puntual para validar/buscar un nombre que el dataset estático aún no tenga (drops muy recientes).
